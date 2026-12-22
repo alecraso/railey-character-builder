@@ -1,0 +1,433 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Build Railey — Level 1 Artificer</title>
+<style>
+:root{
+  --bg:#111827; --panel:#1f2937; --panel2:#243244; --text:#f8fafc; --muted:#cbd5e1;
+  --accent:#f59e0b; --accent2:#60a5fa; --good:#34d399; --danger:#f87171; --line:#475569;
+}
+*{box-sizing:border-box}
+body{margin:0;font-family:system-ui,-apple-system,Segoe UI,Roboto,Arial,sans-serif;background:var(--bg);color:var(--text);line-height:1.45}
+.wrap{max-width:960px;margin:auto;padding:18px}
+header{padding:12px 0 18px}
+h1{margin:0;font-size:clamp(28px,5vw,44px)}
+h2{margin-top:0}
+.subtitle{color:var(--muted);font-size:17px}
+.progress{height:12px;background:#334155;border-radius:999px;overflow:hidden;margin:18px 0}
+.progress>div{height:100%;background:var(--accent);width:14.28%;transition:.25s}
+.step{display:none;background:var(--panel);border:1px solid var(--line);border-radius:18px;padding:20px;box-shadow:0 10px 30px #0004}
+.step.active{display:block}
+.callout{background:#172033;border-left:5px solid var(--accent2);padding:12px 14px;border-radius:8px;margin:12px 0}
+.tip{color:#dbeafe}
+.small{font-size:13px;color:var(--muted)}
+label{font-weight:700;display:block;margin:12px 0 6px}
+input[type=text], select, textarea{width:100%;padding:11px;border-radius:10px;border:1px solid #64748b;background:#0f172a;color:white;font-size:16px}
+button{border:0;border-radius:11px;padding:11px 15px;font-weight:800;font-size:15px;cursor:pointer;background:var(--accent);color:#1f2937}
+button.secondary{background:#334155;color:white;border:1px solid #64748b}
+button.good{background:var(--good)}
+button:disabled{opacity:.45;cursor:not-allowed}
+.nav{display:flex;justify-content:space-between;gap:12px;margin-top:18px}
+.grid{display:grid;grid-template-columns:repeat(auto-fit,minmax(210px,1fr));gap:12px}
+.card{background:var(--panel2);border:1px solid var(--line);border-radius:13px;padding:13px}
+.card.choice{cursor:pointer}
+.card.choice.selected{outline:3px solid var(--accent)}
+.card h3{margin:0 0 6px}
+.die-score{font-size:34px;font-weight:900;color:var(--accent);text-align:center}
+.stat-row{display:grid;grid-template-columns:110px 1fr 90px;gap:8px;align-items:center;margin:9px 0}
+.stat-final{font-weight:900;text-align:center;font-size:20px}
+.checklist label{font-weight:500;margin:8px 0;display:flex;gap:9px;align-items:flex-start}
+.spell{position:relative}
+.spell input{position:absolute;right:12px;top:12px;transform:scale(1.3)}
+.spell.selected{outline:3px solid var(--accent2)}
+.tag{display:inline-block;padding:2px 7px;border-radius:999px;background:#0f172a;color:#bfdbfe;font-size:12px;margin-right:4px}
+.summary{background:white;color:#111827;border-radius:14px;padding:20px}
+.summary h2,.summary h3{color:#111827}
+.sheet-grid{display:grid;grid-template-columns:repeat(3,1fr);gap:10px}
+.sheet-box{border:2px solid #111827;border-radius:8px;padding:9px}
+.big{font-size:26px;font-weight:900}
+.error{color:#fecaca;font-weight:700}
+.success{color:#a7f3d0;font-weight:700}
+@media(max-width:600px){
+ .stat-row{grid-template-columns:82px 1fr 65px}
+ .sheet-grid{grid-template-columns:1fr}
+}
+@media print{
+ body{background:white;color:black}
+ header,.progress,.nav,.no-print,.step:not(.active){display:none!important}
+ .wrap{max-width:none;padding:0}
+ .step.active{display:block!important;border:0;box-shadow:none;padding:0;background:white}
+ .summary{padding:0}
+}
+</style>
+</head>
+<body>
+<div class="wrap">
+<header>
+  <h1>Build Railey</h1>
+  <div class="subtitle">A step-by-step Level 1 Artificer character builder</div>
+  <div class="small">You can’t mess this up. Pick what sounds fun.</div>
+</header>
+
+<div class="progress"><div id="bar"></div></div>
+
+<section class="step active" data-step="0">
+<h2>1. Meet your character</h2>
+<p>You’re building <strong>Railey</strong>, a young half-elf inventor who travels with his father, Edran. Railey uses tools, clever ideas, and a little magic to solve problems.</p>
+<div class="callout"><strong>Your class: Artificer.</strong> Artificers make magic happen through inventions and tools. A spell might look like a tiny projector, a spring-loaded gadget, a glowing crystal, or anything else you imagine.</div>
+<label>Character name</label>
+<input id="name" type="text" value="Railey">
+<label>What does Railey’s magic look like?</label>
+<textarea id="magicStyle" rows="3" placeholder="Example: little brass gadgets, glowing blue crystals, folding tools..."></textarea>
+<div class="nav"><span></span><button onclick="next()">Start building →</button></div>
+</section>
+
+<section class="step" data-step="1">
+<h2>2. Roll your ability scores</h2>
+<p>Your six abilities describe what Railey is naturally good at. Click the button to roll <strong>4 six-sided dice, drop the lowest die, and add the other three</strong>. We’ll do that six times.</p>
+<div class="callout tip"><strong>Artificer hint:</strong> Intelligence is your most important ability. A high Dexterity helps you dodge and shoot. Constitution gives you more hit points.</div>
+<button onclick="rollAll()">🎲 Roll six scores</button>
+<div id="rolls" class="grid" style="margin-top:12px"></div>
+<p class="small">Don’t like the rolls? For a first character, it’s completely fine to reroll the whole set with your DM’s permission.</p>
+<div class="nav"><button class="secondary" onclick="back()">← Back</button><button id="statsNext" onclick="next()" disabled>Assign them →</button></div>
+</section>
+
+<section class="step" data-step="2">
+<h2>3. Put those numbers where you want them</h2>
+<p>Assign each rolled number once. We’ll add your half-elf bonuses afterward.</p>
+<div id="assignments"></div>
+<div class="callout"><strong>Half-elf bonuses for this character:</strong> to keep Railey’s inventor concept working well, this adventure uses flexible ancestry bonuses: <strong>+2 Intelligence</strong> and <strong>+1 to one other ability you choose</strong>.</div>
+<label>Choose the ability that gets +1</label>
+<select id="plusOne" onchange="recalcStats()">
+<option value="DEX">Dexterity</option><option value="CON">Constitution</option><option value="WIS">Wisdom</option>
+<option value="STR">Strength</option><option value="CHA">Charisma</option>
+</select>
+<div id="statCheck" class="small"></div>
+<div class="nav"><button class="secondary" onclick="back()">← Back</button><button id="assignNext" onclick="next()" disabled>Choose skills →</button></div>
+</section>
+
+<section class="step" data-step="3">
+<h2>4. Choose two artificer skills</h2>
+<p>Pick <strong>2</strong>. These are things Railey has practiced enough to get his proficiency bonus.</p>
+<div id="skills" class="grid"></div>
+<div id="skillCount" class="small"></div>
+<div class="nav"><button class="secondary" onclick="back()">← Back</button><button id="skillsNext" onclick="next()" disabled>Choose gear →</button></div>
+</section>
+
+<section class="step" data-step="4">
+<h2>5. Pack your gear</h2>
+<p>Some equipment is automatic. Then you make a few choices.</p>
+<div class="callout">
+<strong>You automatically get:</strong> light crossbow + 20 bolts, thieves’ tools, tinker's tools, and a dungeoneer’s pack.
+</div>
+<label>Armor</label>
+<div class="grid" id="armorChoices"></div>
+<label>Choose two simple weapons</label>
+<div class="grid checklist" id="weapons"></div>
+<label>Choose one extra artisan’s tool</label>
+<select id="toolChoice">
+<option>Smith's tools</option><option>Woodcarver's tools</option><option>Mason's tools</option>
+<option>Carpenter's tools</option><option>Jeweler's tools</option><option>Leatherworker's tools</option>
+<option>Glassblower's tools</option><option>Alchemist's supplies</option><option>Calligrapher's supplies</option>
+<option>Cook's utensils</option><option>Weaver's tools</option><option>Potter's tools</option>
+</select>
+<div class="nav"><button class="secondary" onclick="back()">← Back</button><button id="gearNext" onclick="next()" disabled>Pick cantrips →</button></div>
+</section>
+
+<section class="step" data-step="5">
+<h2>6. Choose two cantrips</h2>
+<p>Cantrips are small spells you can use <strong>as often as you want</strong>. Pick <strong>2</strong>.</p>
+<div class="callout tip">There is no “best” choice. Pick effects that sound like things Railey would enjoy inventing.</div>
+<div id="cantrips" class="grid"></div>
+<div id="cantripCount" class="small"></div>
+<div class="nav"><button class="secondary" onclick="back()">← Back</button><button id="cantripNext" onclick="next()" disabled>Pick spells →</button></div>
+</section>
+
+<section class="step" data-step="6">
+<h2>7. Prepare your level-1 spells</h2>
+<p>Artificers can change their prepared spells after a long rest. For the first adventure, choose the ones Railey starts with.</p>
+<div id="spellRule" class="callout"></div>
+<div id="spells" class="grid"></div>
+<div id="spellCount" class="small"></div>
+<div class="nav"><button class="secondary" onclick="back()">← Back</button><button id="spellNext" onclick="next()" disabled>Finish character →</button></div>
+</section>
+
+<section class="step" data-step="7">
+<div id="finalSheet" class="summary"></div>
+<div class="nav no-print">
+<button class="secondary" onclick="back()">← Back</button>
+<div style="display:flex;gap:8px;flex-wrap:wrap;justify-content:flex-end">
+<button class="secondary" onclick="copySummary()">Copy summary</button>
+<button class="good" onclick="window.print()">Print / Save as PDF</button>
+</div>
+</div>
+</section>
+</div>
+
+<script>
+const abilities = [
+ ['STR','Strength','lifting, climbing, and raw muscle'],
+ ['DEX','Dexterity','dodging, sneaking, and ranged attacks'],
+ ['CON','Constitution','toughness and hit points'],
+ ['INT','Intelligence','inventions, investigation, and artificer magic'],
+ ['WIS','Wisdom','noticing danger and reading situations'],
+ ['CHA','Charisma','confidence, persuasion, and personality']
+];
+
+const skillData = [
+ ['Arcana','Knowing about magic and magical objects'],
+ ['History','Remembering important people, places, and events'],
+ ['Investigation','Finding clues and figuring out how things work'],
+ ['Medicine','Helping understand injuries and sickness'],
+ ['Nature','Knowing about animals, plants, and the natural world'],
+ ['Perception','Spotting things before they surprise you'],
+ ['Sleight of Hand','Doing careful, tricky things with your hands']
+];
+
+const weaponData = [
+ ['Dagger','Small, quick, and can be thrown'],
+ ['Light Hammer','A very artificer-looking backup weapon; can be thrown'],
+ ['Quarterstaff','Simple sturdy staff; good in two hands'],
+ ['Spear','Useful up close or thrown'],
+ ['Handaxe','A compact chopping weapon; can be thrown'],
+ ['Mace','Simple heavy striking weapon'],
+ ['Sickle','A small hooked blade'],
+ ['Club','Very simple blunt weapon']
+];
+
+const cantripData = [
+ ['Acid Splash','Attack','Splash acid at nearby enemies.'],
+ ['Booming Blade','Melee','Charge a melee strike with thunderous magic.'],
+ ['Create Bonfire','Control','Create a small magical fire that can hurt creatures standing in it.'],
+ ['Dancing Lights','Utility','Make several floating lights you can move around.'],
+ ['Fire Bolt','Attack','Fire a long-range bolt of flame.'],
+ ['Frostbite','Attack','Blast a creature with cold and make its next weapon attack harder.'],
+ ['Green-Flame Blade','Melee','Make a melee strike that can splash magical fire to another enemy.'],
+ ['Guidance','Support','Give someone a small magical boost on an ability check.'],
+ ['Light','Utility','Make an object glow like a lamp.'],
+ ['Lightning Lure','Control','Pull a nearby creature toward you with lightning.'],
+ ['Mage Hand','Utility','Create a floating magical hand that can move small objects.'],
+ ['Magic Stone','Attack','Charge pebbles so they can be thrown as magical attacks.'],
+ ['Mending','Utility','Repair a small break or tear in an object.'],
+ ['Message','Utility','Whisper a short message to someone at a distance.'],
+ ['Poison Spray','Attack','Spray poison at a creature very close to you.'],
+ ['Prestidigitation','Utility','Perform little magical tricks: sparks, smells, cleaning, marks, and more.'],
+ ['Ray of Frost','Attack','Fire a freezing ray that also slows the target.'],
+ ['Resistance','Support','Give someone a small magical boost on a saving throw.'],
+ ['Shocking Grasp','Attack','Shock a creature you touch and make it easier to get away.'],
+ ['Spare the Dying','Support','Stabilize a creature that is dying.'],
+ ['Sword Burst','Attack','Release a burst of magical force around yourself.'],
+ ['Thorn Whip','Control','Create a magical thorny lash that can pull a creature closer.'],
+ ['Thunderclap','Attack','Create a burst of thunder around yourself.']
+];
+
+const spellData = [
+ ['Absorb Elements','Defense','Reaction','Protect yourself from elemental damage and charge your next melee hit.'],
+ ['Alarm','Utility','Ritual','Set a magical alarm to warn you if something enters an area.'],
+ ['Catapult','Attack','Action','Launch a loose object at high speed.'],
+ ['Cure Wounds','Healing','Action','Restore hit points to a creature you can touch.'],
+ ['Detect Magic','Utility','Ritual','Sense nearby magic and learn what kind of magic it is.'],
+ ['Disguise Self','Utility','Action','Magically change how you look for a while.'],
+ ['Expeditious Retreat','Mobility','Bonus Action','Move much faster while you keep concentrating.'],
+ ['Faerie Fire','Support','Concentration','Outline creatures in magical light so allies can hit them more easily.'],
+ ['False Life','Defense','Action','Give yourself temporary hit points.'],
+ ['Feather Fall','Defense','Reaction','Help falling creatures land safely.'],
+ ['Grease','Control','Action','Cover an area in slippery grease that can knock creatures down.'],
+ ['Identify','Utility','Ritual','Learn what a magic item or magical effect does.'],
+ ['Jump','Mobility','Action','Make someone able to jump much farther.'],
+ ['Longstrider','Mobility','Action','Increase a creature’s walking speed for an hour.'],
+ ['Purify Food and Drink','Utility','Ritual','Make ordinary food and drink safe to consume.'],
+ ['Sanctuary','Defense','Bonus Action','Magically discourage enemies from attacking one creature.'],
+ ['Snare','Control','Setup','Create a hidden magical trap using rope.'],
+ ["Tasha's Caustic Brew",'Attack','Concentration','Spray a line of acid that keeps burning until a creature removes it.']
+];
+
+let step = 0, rolls = [], baseStats = {}, finalStats = {};
+let selectedSkills = [], armor = '', selectedWeapons = [], selectedCantrips = [], selectedSpells = [];
+
+function mod(n){ return Math.floor((n-10)/2); }
+function fmtMod(n){ let m=mod(n); return m>=0?'+'+m:String(m); }
+
+function showStep(){
+ document.querySelectorAll('.step').forEach((el,i)=>el.classList.toggle('active',i===step));
+ document.getElementById('bar').style.width=((step+1)/8*100)+'%';
+ if(step===6) setupSpells();
+ if(step===7) buildSheet();
+ window.scrollTo({top:0,behavior:'smooth'});
+ save();
+}
+function next(){ if(step<7){step++;showStep();}}
+function back(){if(step>0){step--;showStep();}}
+
+function roll4d6(){
+ let d=[1,2,3,4].map(()=>1+Math.floor(Math.random()*6));
+ d.sort((a,b)=>a-b);
+ return {dice:d, total:d[1]+d[2]+d[3]};
+}
+function rollAll(){
+ rolls=[1,2,3,4,5,6].map(()=>roll4d6());
+ const r=document.getElementById('rolls');
+ r.innerHTML=rolls.map((x,i)=>`<div class="card"><div class="small">Roll ${i+1}</div><div class="die-score">${x.total}</div><div style="text-align:center">${x.dice.join(' + ')} <span class="small">(drop ${x.dice[0]})</span></div></div>`).join('');
+ document.getElementById('statsNext').disabled=false;
+ setupAssignments();
+}
+function setupAssignments(){
+ if(!rolls.length)return;
+ document.getElementById('assignments').innerHTML=abilities.map(([k,n,d])=>`
+ <div class="stat-row"><strong>${n}</strong>
+ <select id="assign_${k}" onchange="recalcStats()">
+ <option value="">Choose a roll…</option>
+ ${rolls.map((r,i)=>`<option value="${i}">${r.total} (Roll ${i+1})</option>`).join('')}
+ </select>
+ <div id="final_${k}" class="stat-final">—</div></div>`).join('');
+}
+function recalcStats(){
+ let used=[], ok=true;baseStats={};
+ abilities.forEach(([k])=>{
+   let v=document.getElementById('assign_'+k)?.value;
+   if(v===''||v==null){ok=false;return}
+   if(used.includes(v))ok=false; used.push(v); baseStats[k]=rolls[Number(v)].total;
+ });
+ let msg=document.getElementById('statCheck');
+ if(used.length!==new Set(used).size){msg.innerHTML='<span class="error">Use each rolled number only once.</span>';ok=false}
+ else msg.innerHTML=ok?'<span class="success">All six scores assigned.</span>':'Assign all six scores.';
+ if(ok){
+  let plus=document.getElementById('plusOne').value;
+  finalStats={...baseStats}; finalStats.INT+=2; finalStats[plus]+=1;
+  abilities.forEach(([k])=>document.getElementById('final_'+k).textContent=finalStats[k]+' ('+fmtMod(finalStats[k])+')');
+ }
+ document.getElementById('assignNext').disabled=!ok;
+}
+
+function setupSkills(){
+ document.getElementById('skills').innerHTML=skillData.map(([n,d])=>`<div class="card choice" id="skill_${n}" onclick="toggleSkill('${n}')"><h3>${n}</h3><div class="small">${d}</div></div>`).join('');
+}
+function toggleSkill(n){
+ if(selectedSkills.includes(n)) selectedSkills=selectedSkills.filter(x=>x!==n);
+ else if(selectedSkills.length<2) selectedSkills.push(n);
+ skillData.forEach(([x])=>document.getElementById('skill_'+x).classList.toggle('selected',selectedSkills.includes(x)));
+ document.getElementById('skillCount').textContent=`${selectedSkills.length}/2 chosen`;
+ document.getElementById('skillsNext').disabled=selectedSkills.length!==2; save();
+}
+
+function setupGear(){
+ document.getElementById('armorChoices').innerHTML=[
+  ['Studded leather','AC 12 + full Dexterity modifier. Lighter and stealthier.'],
+  ['Scale mail','AC 14 + Dexterity modifier (maximum +2). Tougher, but noisier.']
+ ].map(([n,d])=>`<div class="card choice" id="armor_${n}" onclick="chooseArmor('${n}')"><h3>${n}</h3><div class="small">${d}</div></div>`).join('');
+ document.getElementById('weapons').innerHTML=weaponData.map(([n,d])=>`<div class="card"><label><input type="checkbox" value="${n}" onchange="weaponToggle(this)"> <span><strong>${n}</strong><br><span class="small">${d}</span></span></label></div>`).join('');
+}
+function chooseArmor(n){armor=n;document.querySelectorAll('[id^=armor_]').forEach(x=>x.classList.remove('selected'));document.getElementById('armor_'+n).classList.add('selected');gearValid();save();}
+function weaponToggle(el){
+ if(el.checked && selectedWeapons.length>=2){el.checked=false;return}
+ if(el.checked)selectedWeapons.push(el.value);else selectedWeapons=selectedWeapons.filter(x=>x!==el.value);
+ gearValid();save();
+}
+function gearValid(){document.getElementById('gearNext').disabled=!(armor&&selectedWeapons.length===2);}
+
+function setupCantrips(){
+ document.getElementById('cantrips').innerHTML=cantripData.map(([n,t,d])=>`<div class="card spell" id="can_${safe(n)}" onclick="toggleCantrip('${esc(n)}')"><input type="checkbox" tabindex="-1"><h3>${n}</h3><span class="tag">${t}</span><div class="small" style="margin-top:6px">${d}</div></div>`).join('');
+}
+function safe(s){return s.replace(/[^a-zA-Z0-9]/g,'_')}
+function esc(s){return s.replace(/'/g,"\\'")}
+function toggleCantrip(n){
+ if(selectedCantrips.includes(n))selectedCantrips=selectedCantrips.filter(x=>x!==n);
+ else if(selectedCantrips.length<2)selectedCantrips.push(n);
+ cantripData.forEach(([x])=>{
+  let el=document.getElementById('can_'+safe(x)), on=selectedCantrips.includes(x);
+  el.classList.toggle('selected',on);el.querySelector('input').checked=on;
+ });
+ document.getElementById('cantripCount').textContent=`${selectedCantrips.length}/2 chosen`;
+ document.getElementById('cantripNext').disabled=selectedCantrips.length!==2;save();
+}
+
+function spellsAllowed(){ return Math.max(1, mod(finalStats.INT||10)); }
+function setupSpells(){
+ let max=spellsAllowed();
+ document.getElementById('spellRule').innerHTML=`Railey’s Intelligence lets him prepare <strong>${max} level-1 spell${max===1?'':'s'}</strong>. He has <strong>2 spell slots</strong>, so he can cast two level-1 spells before a long rest.`;
+ document.getElementById('spells').innerHTML=spellData.map(([n,t,a,d])=>`<div class="card spell" id="spell_${safe(n)}" onclick="toggleSpell('${esc(n)}')"><input type="checkbox" tabindex="-1"><h3>${n}</h3><span class="tag">${t}</span><span class="tag">${a}</span><div class="small" style="margin-top:6px">${d}</div></div>`).join('');
+ selectedSpells=selectedSpells.slice(0,max);
+ refreshSpells();
+}
+function toggleSpell(n){
+ let max=spellsAllowed();
+ if(selectedSpells.includes(n))selectedSpells=selectedSpells.filter(x=>x!==n);
+ else if(selectedSpells.length<max)selectedSpells.push(n);
+ refreshSpells();save();
+}
+function refreshSpells(){
+ spellData.forEach(([x])=>{
+  let el=document.getElementById('spell_'+safe(x)),on=selectedSpells.includes(x);
+  el.classList.toggle('selected',on);el.querySelector('input').checked=on;
+ });
+ let max=spellsAllowed();document.getElementById('spellCount').textContent=`${selectedSpells.length}/${max} prepared`;
+ document.getElementById('spellNext').disabled=selectedSpells.length!==max;
+}
+
+function calcAC(){
+ let dex=mod(finalStats.DEX||10);
+ return armor==='Scale mail' ? 14+Math.min(2,dex) : 12+dex;
+}
+function proficientSkillText(){
+ return selectedSkills.map(s=>{
+  let stat={Arcana:'INT',History:'INT',Investigation:'INT',Medicine:'WIS',Nature:'INT',Perception:'WIS','Sleight of Hand':'DEX'}[s];
+  return `${s} ${fmtSigned(mod(finalStats[stat])+2)}`;
+ }).join(', ');
+}
+function fmtSigned(n){return n>=0?'+'+n:String(n)}
+function buildSheet(){
+ const n=document.getElementById('name').value||'Railey';
+ const hp=8+mod(finalStats.CON);
+ const ac=calcAC();
+ const spellDC=8+2+mod(finalStats.INT);
+ const spellAtk=2+mod(finalStats.INT);
+ const tool=document.getElementById('toolChoice').value;
+ const style=document.getElementById('magicStyle').value.trim();
+ document.getElementById('finalSheet').innerHTML=`
+ <h2>${n}</h2>
+ <p><strong>Level 1 Half-Elf Artificer</strong> • Proficiency Bonus +2</p>
+ <div class="sheet-grid">
+  <div class="sheet-box"><div class="small">ARMOR CLASS</div><div class="big">${ac}</div><div>${armor}</div></div>
+  <div class="sheet-box"><div class="small">HIT POINTS</div><div class="big">${hp}</div><div>Hit Die: 1d8</div></div>
+  <div class="sheet-box"><div class="small">SPELLS</div><div class="big">DC ${spellDC}</div><div>Spell attack ${fmtSigned(spellAtk)}</div></div>
+ </div>
+ <h3>Ability Scores</h3>
+ <div class="sheet-grid">${abilities.map(([k,n])=>`<div class="sheet-box"><strong>${n}</strong><div class="big">${finalStats[k]} <span style="font-size:16px">(${fmtMod(finalStats[k])})</span></div></div>`).join('')}</div>
+ <h3>Proficiencies</h3>
+ <p><strong>Saving throws:</strong> Constitution ${fmtSigned(mod(finalStats.CON)+2)}, Intelligence ${fmtSigned(mod(finalStats.INT)+2)}<br>
+ <strong>Chosen skills:</strong> ${proficientSkillText()}<br>
+ <strong>Armor:</strong> light armor, medium armor, shields<br><strong>Weapons:</strong> simple weapons<br>
+ <strong>Tools:</strong> thieves’ tools, tinker's tools, ${tool}</p>
+ <h3>Equipment</h3>
+ <p>${armor}; ${selectedWeapons.join(', ')}; light crossbow + 20 bolts; thieves’ tools; tinker's tools; ${tool}; dungeoneer’s pack.</p>
+ <h3>Cantrips — use whenever you want</h3><p>${selectedCantrips.join(', ')}</p>
+ <h3>Prepared Level-1 Spells</h3><p>${selectedSpells.join(', ')}</p>
+ <p><strong>Spell slots:</strong> 2 level-1 slots. You regain them after a long rest.</p>
+ <h3>Magical Tinkering</h3>
+ <p>With tools in hand, Railey can give a Tiny nonmagical object one little magical effect: make light, play a short recorded message, make a harmless sound or smell, or show a simple picture/words. He can keep <strong>${Math.max(1,mod(finalStats.INT))}</strong> tinkered objects working at once.</p>
+ ${style?`<h3>What Railey’s magic looks like</h3><p>${escapeHtml(style)}</p>`:''}
+ <h3>Quick reminders</h3>
+ <p>Artificer magic comes through Railey’s tools and inventions. Intelligence is his spellcasting ability. He can change his prepared level-1 spells after a long rest. His two cantrips stay the same until a later level lets him replace one.</p>
+ `;
+}
+function escapeHtml(s){return s.replace(/[&<>"']/g,m=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[m]))}
+
+function summaryText(){
+ const tmp=document.getElementById('finalSheet').innerText;
+ return tmp;
+}
+async function copySummary(){
+ try{await navigator.clipboard.writeText(summaryText());alert('Character summary copied!');}
+ catch(e){alert('Your browser blocked copying. You can use Print / Save as PDF instead.');}
+}
+function save(){
+ const data={step,rolls,baseStats,finalStats,selectedSkills,armor,selectedWeapons,selectedCantrips,selectedSpells,name:document.getElementById('name')?.value,magicStyle:document.getElementById('magicStyle')?.value,plusOne:document.getElementById('plusOne')?.value,tool:document.getElementById('toolChoice')?.value};
+ localStorage.setItem('raileyBuilder',JSON.stringify(data));
+}
+
+setupSkills();setupGear();setupCantrips();
+</script>
+</body>
+</html>
