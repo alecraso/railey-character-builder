@@ -122,8 +122,6 @@ button:disabled{opacity:.4;cursor:not-allowed;box-shadow:none}
 <h2>1. Meet your character</h2>
 <p>You’re building <strong>Railey</strong>, a young half-elf inventor who travels with his father, Edran. Railey uses tools, clever ideas, and a little magic to solve problems.</p>
 <div class="callout"><strong>🛠️ Artificer.</strong> Artificers make magic happen through inventions and tools. A spell might look like a tiny projector, a spring-loaded gadget, a glowing crystal, or anything else you imagine.</div>
-<label>Character name</label>
-<input id="name" type="text" value="Railey" oninput="save()">
 <label>What does Railey’s magic look like?</label>
 <textarea id="magicStyle" rows="3" placeholder="Example: little brass gadgets, glowing blue crystals, folding tools..." oninput="save()"></textarea>
 <div class="nav"><span></span><button onclick="next()">Start building →</button></div>
@@ -333,6 +331,7 @@ const spellData = [
  ["Tasha's Caustic Brew",'Attack','Concentration','Spray a line of acid that keeps burning until a creature removes it.']
 ];
 
+const NAME='Railey';
 const STORE='raileyBuilder.v2';
 let step = 0, rolls = [], assigned = {}, baseStats = {}, finalStats = {};
 let selectedSkills = [], extraSkills = [], armor = '', selectedWeapons = [], selectedCantrips = [], selectedSpells = [];
@@ -507,7 +506,7 @@ function skillText(list){
  return list.map(s=>`${s} ${fmtSigned(mod(finalStats[skillStat[s]])+2)}`).join(', ');
 }
 function buildSheet(){
- const n=escapeHtml(document.getElementById('name').value||'Railey');
+ const n=NAME;
  const hp=Math.max(1,8+mod(finalStats.CON));
  const ac=calcAC();
  const spellDC=8+2+mod(finalStats.INT);
@@ -553,7 +552,7 @@ function buildSheet(){
 }
 
 function buildPortrait(){
- const name=document.getElementById('name').value||'Railey';
+ const name=NAME;
  const style=document.getElementById('magicStyle').value.trim()||'little brass gadgets and softly glowing blue crystals';
  const spells=[...selectedCantrips,...selectedSpells].join(', ');
  const armorTxt=armor?armor.toLowerCase():'leather armor';
@@ -575,7 +574,7 @@ async function copySummary(){
 function save(){
  if(restoring) return;
  const data={step,rolls,assigned,selectedSkills,extraSkills,armor,selectedWeapons,selectedCantrips,selectedSpells,
-  name:document.getElementById('name').value,magicStyle:document.getElementById('magicStyle').value,
+  magicStyle:document.getElementById('magicStyle').value,
   plusOne:document.getElementById('plusOne').value,plusTwo:document.getElementById('plusTwo').value,
   tool:document.getElementById('toolChoice').value};
  try{localStorage.setItem(STORE,JSON.stringify(data));}catch(e){}
@@ -585,7 +584,6 @@ function load(){
  if(!d) return;
  restoring=true;
  try{
-  document.getElementById('name').value=d.name??'Railey';
   document.getElementById('magicStyle').value=d.magicStyle??'';
   if(d.plusOne) document.getElementById('plusOne').value=d.plusOne;
   if(d.plusTwo) document.getElementById('plusTwo').value=d.plusTwo;
